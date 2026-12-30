@@ -1,4 +1,6 @@
-# AVM Yönetim Sistemi - Mantıksal Durum ve Eksiklik Raporu
+﻿# AVM Yönetim Sistemi - Mantıksal Durum ve Eksiklik Raporu
+
+> **Güncel durum (30.12.2026):** Aşağıdaki rapor geliştirme sürecindeki eski bir incelemedir. Mağaza girişindeki sabit StoreID, admin talep ekranı, AVM personeli izin onayı, kira oluşturma butonu, ciro raporu ve ciro bazlı kira maddelerinin tamamı tamamlanmıştır.
 
 Bu rapor, mevcut kod tabanının taranması sonucunda oluşturulmuş, "Varolan" ve "Mantıken Olması Gereken" durumları karşılaştıran analizdir.
 

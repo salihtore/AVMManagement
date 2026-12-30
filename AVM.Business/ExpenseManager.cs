@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using AVM.Core.Entities;
@@ -32,16 +32,17 @@ namespace AVM.Business
                             e.ExpenseId,
                             Category = c.CategoryName,
                             Amount = e.Amount,
-                            Date = e.ExpenseDate.ToShortDateString(),
-                            Description = e.Description,
-                            RawDate = e.ExpenseDate
+                            Date = e.ExpenseDate,
+                            Description = e.Description
                         };
             
-            return query.OrderByDescending(x => x.RawDate).ToList();
+            return query.OrderByDescending(x => x.Date).ToList();
         }
 
         public void AddExpense(int categoryId, decimal amount, DateTime date, string description)
         {
+            if (amount <= 0) throw new Exception("Tutar 0'dan büyük olmalıdır.");
+
             var expense = new Expense
             {
                 ExpenseCategoryId = categoryId,

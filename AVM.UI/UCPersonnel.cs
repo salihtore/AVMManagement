@@ -1,139 +1,48 @@
-using AVM.Business;
-using DevExpress.XtraEditors;
-using System;
-using System.Drawing;
-using System.Windows.Forms;
+﻿using AVM.Business;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 
 namespace AVM.UI
 {
-    public partial class UCPersonnel : DevExpress.XtraEditors.XtraUserControl
+    /// <summary>Personel listesi. Mağaza verilirse yalnızca o mağazanın personeli yönetilir.</summary>
+    public class UCPersonnel : ModulePage
     {
-        private PersonnelManager _manager;
+        private readonly int? _storeId;
+        private readonly GridControl grid;
+        private readonly GridView view;
+        private readonly PersonnelManager _manager = new PersonnelManager();
 
-        public UCPersonnel()
+        public UCPersonnel(int? storeId = null)
         {
-            try {
-                InitializeComponent();
-                _manager = new PersonnelManager();
-                LoadData();
-
-                // Grid Styling
-                gridView.OptionsBehavior.Editable = false;
-                gridView.OptionsView.ShowGroupPanel = false;
-                gridView.Appearance.Row.BackColor = Color.White;
-                gridView.Appearance.Row.ForeColor = Color.Black; // FORCE READABILITY
-                gridView.Appearance.Row.Options.UseForeColor = true;
-                gridView.Appearance.Row.BackColor2 = Color.FromArgb(245, 245, 247);
-                
-                // Font Adjustment
-                gridView.Appearance.Row.Font = new Font("Segoe UI", 8.25F);
-                
-                // Header Styling: Black Bold Text, Pale Gray Background
-                gridView.Appearance.HeaderPanel.BackColor = Color.FromArgb(240, 240, 240);
-                gridView.Appearance.HeaderPanel.ForeColor = Color.Black;
-                gridView.Appearance.HeaderPanel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-                gridView.Appearance.HeaderPanel.Options.UseBackColor = true;
-                gridView.Appearance.HeaderPanel.Options.UseForeColor = true;
-
-                gridView.OptionsView.EnableAppearanceEvenRow = true;
-                gridView.OptionsView.ShowVerticalLines = DevExpress.Utils.DefaultBoolean.False;
-                gridView.OptionsView.ShowIndicator = false;
-
-                // Button Styling (Safe runtime update)
-                btnAdd.Height = 45;
-                btnEdit.Height = 45;
-                btnDelete.Height = 45;
-            } catch (Exception ex) {
-                System.Windows.Forms.MessageBox.Show("Personel Formu yüklenirken hata oluştu: " + ex.Message);
-            }
+            _storeId = storeId;
+            grid = CreateGrid(out view);
+            view.DoubleClick += (s, e) => EditSelected();
+            AddAction("Personel Ekle", Icons.Add, () => Edit(() => new PersonnelEditForm(null, _storeId)), true);
+            AddAction("Sil", Icons.Delete, Delete, iconColor: Theme.Danger);
+            AddAction("Düzenle", Icons.Edit, EditSelected);
+            AddExport(view, "Personel Listesi");
         }
 
-        private void LoadData()
+        protected override void LoadData()
         {
-            try
-            {
-                gridControl.DataSource = _manager.GetAllEmployees();
-                gridView.PopulateColumns();
-
-                if (gridView.Columns["Salary"] != null)
-                {
-                    gridView.Columns["Salary"].DisplayFormat.FormatType = DevExpress.Utils.FormatType.Numeric;
-                    gridView.Columns["Salary"].DisplayFormat.FormatString = "c2";
-                }
-                
-                gridView.BestFitColumns();
-            }
-            catch (Exception ex)
-            {
-                // Log or silently fail to prevent crash
-                System.Diagnostics.Debug.WriteLine(ex.Message);
-            }
+            GridHelper.Bind(grid, new PersonnelManager().GetEmployeeList(_storeId), _storeId.HasValue ? "StoreName" : "");
         }
 
-        private void btnAdd_Click(object sender, EventArgs e)
+        private void EditSelected()
         {
-            try
-            {
-                using (var form = new PersonnelEditForm())
-                {
-                    if (form.ShowDialog() == DialogResult.OK)
-                    {
-                        LoadData();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+            int id;
+            if (GridHelper.TryGetSelected(view, "EmployeeId", out id)) Edit(() => new PersonnelEditForm(id, _storeId));
         }
 
-        private void btnEdit_Click(object sender, EventArgs e)
+        private void Delete()
         {
-            try 
+            int id;
+            if (!GridHelper.TryGetSelected(view, "EmployeeId", out id) || !Msg.Confirm("Bu personeli silmek istediğinize emin misiniz?")) return;
+            Run(() =>
             {
-                var row = gridView.GetFocusedRow();
-                var emp = row as AVM.Core.Entities.Employee;
-
-                if (emp == null) return;
-                
-                int id = emp.EmployeeId;
-
-                using (var form = new PersonnelEditForm(id))
-                {
-                    if (form.ShowDialog() == DialogResult.OK)
-                    {
-                        LoadData();
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-        }
-
-        private void btnDelete_Click(object sender, EventArgs e)
-        {
-            try
-            {
-                var row = gridView.GetFocusedRow();
-                var emp = row as AVM.Core.Entities.Employee;
-
-                if (emp == null) return;
-
-                int id = emp.EmployeeId;
-
-                if (XtraMessageBox.Show("Bu personeli silmek istediğinize emin misiniz?", "Onay", MessageBoxButtons.YesNo) == DialogResult.Yes)
-                {
-                    _manager.DeleteEmployee(id);
-                    LoadData();
-                }
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show("Hata: " + ex.Message, "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
+                if (_manager.DeleteEmployee(id) == DeleteResult.Deactivated)
+                    Msg.Info("Personelin geçmiş kayıtları olduğu için silinmedi, pasife alındı.");
+            });
         }
     }
 }

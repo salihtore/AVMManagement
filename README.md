@@ -1,163 +1,90 @@
-AVM Yönetim Sistemi
+﻿# AVM Yönetim Sistemi
 
-AVM Yönetim Sistemi, alışveriş merkezlerinin operasyonel süreçlerini dijital ortamda merkezi ve modüler bir yapı ile yönetebilmek amacıyla geliştirilmiş bir masaüstü yazılım projesidir. Sistem; mağaza kiralama, personel yönetimi, teknik servis talepleri ve temel finansal takibi tek bir platformda birleştirerek yönetim süreçlerini hızlandırmayı ve veri bütünlüğünü sağlamayı hedefler.
+AVM Yönetim Sistemi, alışveriş merkezlerinin operasyonel süreçlerini merkezi ve modüler bir yapıyla yönetmek amacıyla geliştirilmiş bir masaüstü uygulamasıdır. Mağaza kiralama, kira tahsilatı, gider ve ciro takibi, personel yönetimi, teknik servis ve izin talepleri tek bir uygulamada toplanmıştır.
 
-Projenin Amacı
+## Projenin Amacı
 
-Bu projenin temel amacı, manuel yöntemlerle yürütülen AVM yönetim süreçlerini yazılım destekli hale getirerek:
+- Manuel yürütülen AVM yönetim süreçlerini yazılım destekli hale getirmek
+- Veri kaybı ve iletişim gecikmelerini azaltmak
+- Yönetim, kiracı ve personel arasındaki etkileşimi tek sistem üzerinden yürütmek
+- Katmanlı mimari, veritabanı tasarımı ve iş mantığı ayrımını uygulamak
 
-Operasyonel verimliliği artırmak
+## Kullanıcı Rolleri ve Modüller
 
-Veri kaybı ve iletişim gecikmelerini azaltmak
+**Yönetici**
+- Ana sayfa: aylık gelir, gider, net kazanç, doluluk oranı ve bekleyen kira ödemeleri
+- Mağaza, kiracı ve sözleşme yönetimi (sözleşme ekleme ve feshetme)
+- Kira tahakkuku, gecikme bedeli, tam ve kısmi ödeme alma, mağaza bazında kira geçmişi
+- Gider kayıtları ve son 30 günün ciro raporu
+- Personel yönetimi, vardiya ve görev atama
+- Teknik servis talepleri, AVM personelinin izin onayları, duyurular
+- Kullanıcı hesapları: ekleme, rol atama, şifre sıfırlama, pasife alma
 
-Yönetim, kiracı ve personel arasındaki etkileşimi merkezi bir sistem üzerinden yürütmek
+**Mağaza Müdürü**
+- Mağazanın güncel kira borcu, kira geçmişi, son 14 günün ciro grafiği ve duyurular
+- Günlük ciro bildirimi
+- Kendi mağazasının personeli ve izin onayları
+- Teknik servis talebi oluşturma
 
-Akademik olarak katmanlı mimari, veritabanı tasarımı ve iş mantığı ayrımını uygulamaktır
+**Personel**
+- Vardiyalarını ve görevlerini görüntüleme, görev tamamlama
+- İzin talebi oluşturma
+- Sıradaki vardiya, açık görev ve okunmamış mesaj özeti
 
-Proje Kapsamı
+**Tüm roller:** uygulama içi mesajlaşma ve şifre değiştirme
 
-Sistem üç ana kullanıcı grubuna sahiptir:
+## Mimari
 
-Yönetim
+Proje N-katmanlı mimariyle geliştirilmiştir.
 
-Mağaza ve kiracı yönetimi
+| Proje | Sorumluluk |
+| :--- | :--- |
+| `AVM.Core` | Varlık sınıfları ve oturum bilgisi |
+| `AVM.DataAccess` | Entity Framework bağlamı, Repository ve Unit of Work |
+| `AVM.Business` | İş kuralları ve doğrulamalar |
+| `AVM.UI` | Windows Forms ve DevExpress arayüzü. Ortak tasarım bileşenleri `Common` klasöründedir |
+| `AVM.Tests` | İş katmanının otomatik testleri |
 
-Personel atama
+## Teknolojiler
 
-Teknik servis taleplerini görüntüleme ve onaylama
+C#, .NET Framework 4.8, Windows Forms, DevExpress 25.1, Entity Framework 6.4, Microsoft SQL Server, MSTest
 
-Genel raporlama işlemleri
+## Kurulum
 
-Kiracı (Mağaza Müdürü)
+Gereksinimler: Visual Studio 2022 (.NET masaüstü geliştirme iş yükü), SQL Server ve ilk derlemede NuGet paketlerinin inmesi için internet bağlantısı.
 
-Kendi mağazasına ait personeli yönetme
+1. SSMS'te `database/AVMDB.sql` dosyasını açıp çalıştırın. Betik `AVMDB` veritabanını, tabloları ve örnek verileri oluşturur. Veritabanı zaten kuruluysa hiçbir şeyi değiştirmeden durur.
+2. İsteğe bağlı: örnek verileri bugünün tarihine göre tamamlamak için `database/DemoVerisi.sql` dosyasını çalıştırın. Betik yalnızca eksik kayıtları ekler.
+3. SQL Server varsayılan örnek (`localhost`) değilse `AVM.UI/App.config` içindeki `Data Source` değerini değiştirin (örneğin `.\SQLEXPRESS`). Bağlantı Windows kimlik doğrulaması kullanır.
+4. `AVMManagement.sln` dosyasını açın, `AVM.UI` projesini başlangıç projesi yapın ve çalıştırın.
 
-Teknik servis talepleri oluşturma
+### Örnek Hesaplar
 
-Temel ciro ve bildirim işlemleri
+Örnek hesapların tamamında şifre `123456`'dır.
 
-Personel
+| Rol | Kullanıcı adı |
+| :--- | :--- |
+| Yönetici | `admin` |
+| Mağaza | `mavi_mudur`, `starbucks_mudur`, `burger_mudur` |
+| Personel | `guvenlik_sef`, `temizlik_sef` |
 
-Vardiya ve izin takibi
+## Başlıca İş Kuralları
 
-Sistem Mimarisi
+- Şifreler veritabanında PBKDF2-SHA256 özeti olarak tutulur, pasif kullanıcılar giriş yapamaz.
+- Aynı sözleşme ve ay için ikinci kira kaydı oluşmaz. Kalan borçtan fazla ödeme alınmaz.
+- Vadesi geçen kiraya, ödenmemiş anapara üzerinden günlük %0,15 gecikme bedeli işler. Oran `RentManager.DailyLateFeeRate` sabitindedir.
+- Sözleşmede ciro payı tanımlıysa aylık kira, sabit kira ile önceki ay cirosunun bu yüzdesinden büyük olanıdır.
+- Bir mağazada tarihleri çakışan iki sözleşme bulunamaz.
+- Aktif kiracısı olan mağaza silinemez. Geçmiş kaydı olan mağaza, kiracı ve personel silinmez, pasife alınır.
+- Bir personele çakışan vardiya, bir mağazaya aynı gün için ikinci ciro girilemez. Onaylı izindeki personele vardiya yazılamaz.
+- Sistemde en az bir aktif yönetici hesabı kalmak zorundadır.
 
-Proje, N-Katmanlı Mimari (N-Layered Architecture) kullanılarak geliştirilmiştir.
+## Testler
 
-AVM.Core
-Varlık sınıfları (Entities) ve ortak arayüzler
+`AVM.Tests` projesinde şifreleme, giriş, kullanıcı, kira ve ödeme, gecikme bedeli, ciro payı, sözleşme, mesaj, mağaza, personel, izin, vardiya ve ciro kurallarını sınayan 31 otomatik test vardır. Testler SQL Server LocalDB üzerinde ayrı bir `AVMDB_Test` veritabanı kullanır, `AVMDB`'ye dokunmaz. Visual Studio'da **Test > Run All Tests** ile çalıştırılır.
 
-AVM.DataAccess
-Veritabanı erişim katmanı
-Entity Framework, Repository ve Unit of Work desenleri
+## Bilinen Sınırlar ve Gelecek Geliştirmeler
 
-AVM.Business
-İş mantığı, doğrulamalar ve kurallar
-
-AVM.UI
-Kullanıcı arayüzü (Windows Forms + DevExpress)
-
-Bu yapı sayesinde katmanlar birbirinden bağımsızdır ve sistem genişletilmeye açıktır.
-
-Kullanılan Teknolojiler
-
-Programlama Dili: C#
-
-Platform: .NET Framework
-
-IDE: Visual Studio 2019 / 2022
-
-Veritabanı: Microsoft SQL Server
-
-ORM: Entity Framework
-
-UI Framework: DevExpress
-
-Veritabanı Yapısı
-
-Sistem ilişkisel veritabanı modeli kullanmaktadır. Temel tablolar:
-
-Stores
-
-Users
-
-Tenants
-
-ServiceRequests
-
-LeaveRequests
-
-Tablolar arasında Primary Key ve Foreign Key ilişkileri tanımlanmış olup veri bütünlüğü veritabanı seviyesinde korunmaktadır.
-
-Temel Modüller
-Giriş (Login) Modülü
-
-Kullanıcı rolüne göre yetkilendirme
-
-Rol bazlı ekran yönlendirme
-
-Talep Yönetim Modülü
-
-Teknik servis ve izin talepleri
-
-Durum bazlı akış (Beklemede, Onaylandı, Reddedildi)
-
-Yönetim Modülü
-
-Mağaza ve kiracı işlemleri
-
-Personel yönetimi
-
-Yazılım Mühendisliği Yaklaşımı
-
-Temiz kod prensipleri uygulanmıştır
-
-Sorumluluklar sınıflar arasında net şekilde ayrılmıştır
-
-Karmaşık işlemler küçük ve okunabilir metotlara bölünmüştür
-
-Döngüsel karmaşıklığı yüksek yapılar refactor edilmiştir
-
-Test ve Doğrulama
-
-Beyaz kutu testleri uygulanmıştır
-
-Senaryo bazlı testler gerçekleştirilmiştir
-
-Veritabanı kısıtlamaları ile hatalı veri girişleri engellenmiştir
-
-Test edilen temel senaryolar:
-
-Kullanıcı girişi
-
-Veri ekleme ve güncelleme
-
-Talep oluşturma ve onay süreçleri
-
-Kurulum
-
-Projeyi bilgisayarınıza klonlayın veya indirin
-
-SQL Server üzerinde veritabanını oluşturun
-
-Gerekli bağlantı ayarlarını yapın
-
-Projeyi Visual Studio üzerinden çalıştırın
-
-Gereksinimler:
-
-.NET Framework 4.7.2 veya üzeri
-
-SQL Server (LocalDB veya Express)
-
-Gelecek Geliştirmeler
-
-Ciro tahmini için analiz modülü
-
-API katmanı eklenerek mobil uygulama entegrasyonu
-
-Gelişmiş raporlama ve grafik ekranları
-
-Sonuç
-
-AVM Yönetim Sistemi, yazılım mühendisliği prensiplerine uygun olarak geliştirilmiş, modüler ve genişletilebilir bir masaüstü uygulamasıdır. Proje; akademik gereksinimleri karşılamakla birlikte, gerçek dünya senaryolarında uygulanabilir bir yönetim sistemi altyapısı sunmaktadır.
+- Gecikme bedeli oranı kodda sabittir, arayüzden değiştirilemez.
+- Aylık kiralar otomatik değil, yöneticinin düğmeye basmasıyla oluşturulur.
+- Ciro tahmini, mobil uygulama için API katmanı ve daha ayrıntılı raporlar planlanan geliştirmelerdir.

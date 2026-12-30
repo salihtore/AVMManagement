@@ -1,81 +1,49 @@
-﻿using System;
-using System.Windows.Forms;
-using DevExpress.XtraBars.Navigation;
-using AVM.UI;
+﻿using AVM.Business;
 
 namespace AVM.UI
 {
-    public partial class AdminForm : DevExpress.XtraEditors.XtraForm
+    /// <summary>Yönetici paneli.</summary>
+    public class AdminForm : ShellForm
     {
-        // Only declare NEW fields not in Designer
-        private AccordionControlElement accServiceRequests; 
-        private AccordionControlElement accLeaveRequests; 
+        private readonly NavButton _requests;
+        private readonly NavButton _leaves;
+        private readonly NavButton _messages;
 
-        public AdminForm()
+        public AdminForm() : base("AVM Yönetim Sistemi - Yönetici Paneli", "Yönetici Paneli")
         {
-            InitializeComponent();
-            SetupNewModules();
-            BindEvents();
+            AddGroup("GENEL");
+            AddPage("Ana Sayfa", "Gelir, gider, doluluk ve bekleyen işler", Icons.Home, () => new UCAnaSayfa());
+
+            AddGroup("KİRALAMA");
+            AddPage("Mağazalar", "Mağaza bilgileri ve kira geçmişi", Icons.Store, () => new UCMagazalar());
+            AddPage("Kiracılar", "Kiracı firmalar ve sözleşmeleri", Icons.People, () => new UCKiracilar());
+
+            AddGroup("FİNANS");
+            AddPage("Kira Ödemeleri", "Aylık kiralar, ödemeler ve gecikme bedelleri", Icons.Money, () => new UCRentManagement());
+            AddPage("Giderler", "AVM ortak giderleri", Icons.Expense, () => new UCExpenses());
+            AddPage("Ciro Raporu", "Mağazaların bildirdiği cirolar", Icons.Chart, () => new UCAdminTurnovers());
+
+            AddGroup("OPERASYON");
+            AddPage("Personeller", "AVM ve mağaza personeli", Icons.Contact, () => new UCPersonnel());
+            AddPage("Vardiya ve Görevler", "AVM personelinin vardiya ve görev atamaları", Icons.Task, () => new UCAdminAssignments());
+            _leaves = AddPage("İzin Onayları", "AVM personelinin izin talepleri", Icons.Leave, () => new UCLeaveApprovals());
+            _requests = AddPage("Gelen Talepler", "Mağazalardan gelen teknik servis talepleri", Icons.Repair, () => new UCAdminServiceRequests());
+
+            AddGroup("İLETİŞİM VE SİSTEM");
+            AddPage("Duyurular", "Tüm kullanıcılara yayınlanan duyurular", Icons.Announcement, () => new UCAnnouncements());
+            _messages = AddMessagesPage();
+            AddPage("Kullanıcılar", "Giriş hesapları, roller ve şifreler", Icons.Users, () => new UCUsers());
         }
 
-        private void SetupNewModules()
+        public override void RefreshBadges()
         {
-            // Create new elements
-            this.accServiceRequests = new AccordionControlElement() { Text = "Gelen Talepler", Style = ElementStyle.Item };
-            this.accLeaveRequests = new AccordionControlElement() { Text = "İzin Onayları", Style = ElementStyle.Item };
-
-            // Ensure Logout is at the bottom
-            if(this.accordionControl1.Elements.Contains(accCikisYap))
+            Msg.Try(() =>
             {
-                this.accordionControl1.Elements.Remove(accCikisYap);
-            }
-
-            // Adding to the main collection
-            this.accordionControl1.Elements.Add(accServiceRequests);
-            this.accordionControl1.Elements.Add(accLeaveRequests);
-            
-            // Add Logout back at the end
-            this.accordionControl1.Elements.Add(accCikisYap);
+                var summary = new DashboardManager().GetAdminSummary(1);
+                _requests.Badge = summary.PendingRequests;
+                _leaves.Badge = summary.PendingLeaves;
+                _messages.Badge = UnreadCount();
+            });
         }
-
-        private void BindEvents()
-        {
-            // Existing Elements (from Designer)
-            accAnaSayfa.Click += (s, e) => LoadModule(new UCAnaSayfa());
-            accMagazalar.Click += (s, e) => LoadModule(new UCMagazalar());
-            accKiracilar.Click += (s, e) => LoadModule(new UCKiracilar());
-            accKiraOdemeleri.Click += (s, e) => LoadModule(new UCRentManagement());
-            accGiderler.Click += (s, e) => LoadModule(new UCExpenses());
-            accPersoneller.Click += (s, e) => LoadModule(new UCPersonnel());
-            accDuyuruMesaj.Click += (s, e) => LoadModule(new UCAnnouncements());
-            
-            // New Elements
-            accServiceRequests.Click += (s, e) => LoadModule(new UCAdminServiceRequests());
-            accLeaveRequests.Click += (s, e) => LoadModule(new UCAdminLeaveRequests());
-
-            accCikisYap.Click += (s, e) => this.Close();
-
-            // Default Load
-            LoadModule(new UCAnaSayfa());
-        }
-
-        private void LoadModule(UserControl module)
-        {
-            panelMain.Controls.Clear();
-            module.Dock = DockStyle.Fill;
-            panelMain.Controls.Add(module);
-        }
-
-        private void AdminForm_Load(object sender, EventArgs e)
-        {
-            // Already handled in Constructor, but can be used for other init
-        }
-
-        // Event handlers generated by designer that might be linked in Designer.cs
-        // We keep them to avoid errors if Designer references them.
-        private void accAnaSayfa_Click_1(object sender, EventArgs e) => LoadModule(new UCAnaSayfa());
-        private void accMagazalar_Click(object sender, EventArgs e) => LoadModule(new UCMagazalar());
-        private void accKiracilar_Click(object sender, EventArgs e) => LoadModule(new UCKiracilar());
-        private void accKiraOdemeleri_Click(object sender, EventArgs e) => LoadModule(new UCRentManagement());
     }
 }

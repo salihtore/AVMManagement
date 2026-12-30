@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -12,6 +12,12 @@ namespace AVM.Core.Entities
         
         [ForeignKey("EmployeeId")]
         public virtual Employee Employee { get; set; }
+
+        [NotMapped]
+        public string EmployeeName
+        {
+            get { return Employee != null ? Employee.FullName : null; }
+        }
 
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }

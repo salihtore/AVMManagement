@@ -65,6 +65,14 @@ namespace AVM.DataAccess
             return _context.SaveChanges();
         }
 
+        /// <summary>
+        /// Birden fazla Save çağrısının tek işlem olarak kaydedilmesi gerektiğinde kullanılır.
+        /// </summary>
+        public System.Data.Entity.DbContextTransaction BeginTransaction()
+        {
+            return _context.Database.BeginTransaction();
+        }
+
         protected virtual void Dispose(bool disposing)
         {
             if (!_disposed)

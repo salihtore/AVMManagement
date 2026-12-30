@@ -15,10 +15,22 @@ namespace AVM.Core.Entities
         [ForeignKey("SenderId")]
         public virtual User Sender { get; set; }
 
+        [NotMapped]
+        public string SenderName
+        {
+            get { return Sender != null ? Sender.FullName : null; }
+        }
+
         public int ReceiverId { get; set; }
 
         [ForeignKey("ReceiverId")]
         public virtual User Receiver { get; set; }
+
+        [NotMapped]
+        public string ReceiverName
+        {
+            get { return Receiver != null ? Receiver.FullName : null; }
+        }
 
         [Required]
         public string Content { get; set; }

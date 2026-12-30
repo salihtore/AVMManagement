@@ -1,108 +1,61 @@
-using AVM.Business;
-using AVM.DataAccess;
-using DevExpress.XtraEditors;
-using System;
+﻿using System;
 using System.Linq;
-using System.Windows.Forms;
+using AVM.Business;
+using AVM.Core.Entities;
+using DevExpress.XtraEditors;
 
 namespace AVM.UI
 {
-    public partial class PersonnelEditForm : DevExpress.XtraEditors.XtraForm
+    /// <summary>
+    /// Personel ekleme ve düzenleme. Mağaza verilirse personel o mağazaya aittir ve mağaza değiştirilemez.
+    /// </summary>
+    public class PersonnelEditForm : DialogForm
     {
-        private int? _employeeId;
-        private PersonnelManager _manager;
-        private UnitOfWork _uow; // For Store lookup
+        private readonly int? _employeeId;
+        private readonly PersonnelManager _manager = new PersonnelManager();
+        private readonly TextEdit txtFullName, txtPosition, txtPhone;
+        private readonly SpinEdit numSalary;
+        private readonly LookUpEdit cmbStore;
+        private readonly TimeEdit timeStart, timeEnd;
 
-        public PersonnelEditForm(int? employeeId = null)
+        public PersonnelEditForm(int? employeeId = null, int? storeId = null)
+            : base(employeeId.HasValue ? "Personeli Düzenle" : "Yeni Personel", "İletişim, görev yeri ve mesai bilgileri", Icons.Contact)
         {
-            InitializeComponent();
             _employeeId = employeeId;
-            _manager = new PersonnelManager();
-            _uow = new UnitOfWork();
-            LoadStores();
-            if (_employeeId.HasValue)
-            {
-                LoadData();
-            }
+            var employee = employeeId.HasValue ? _manager.GetEmployeeById(employeeId.Value) : new Employee { StoreId = storeId };
+
+            txtFullName = AddRow("Ad soyad", new TextEdit { Text = employee.FullName });
+            txtPosition = AddRow("Pozisyon", new TextEdit { Text = employee.Position });
+            txtPhone = AddRow("Telefon", new TextEdit { Text = employee.Phone });
+            numSalary = AddRow("Maaş", Money(employee.Salary));
+
+            var stores = new StoreManager().GetStoreList().Where(s => s.State != "Pasif" || s.StoreId == employee.StoreId)
+                .Select(s => new { StoreId = (int?)s.StoreId, s.StoreName }).ToList();
+            stores.Insert(0, new { StoreId = (int?)null, StoreName = "AVM Yönetimi" });
+            cmbStore = AddRow("Görev yeri", LookUp(stores, "StoreId", "StoreName", "AVM Yönetimi"));
+            cmbStore.EditValue = employee.StoreId;
+            cmbStore.Enabled = storeId == null;
+
+            timeStart = AddRow("Mesai başı", Time(ParseTime(employee.ShiftStart, 9)));
+            timeEnd = AddRow("Mesai sonu", Time(ParseTime(employee.ShiftEnd, 18)));
         }
 
-        private void LoadStores()
+        private static TimeSpan ParseTime(string value, int defaultHour)
         {
-            var stores = _uow.Stores.GetAll().Select(s => new { s.StoreId, s.StoreName }).ToList();
-            cmbStore.Properties.DataSource = stores;
-            cmbStore.Properties.DisplayMember = "StoreName";
-            cmbStore.Properties.ValueMember = "StoreId";
-            
-            // Add a "None" or "Center" option? Or just allow null.
-            // LookupEdit standard: set EditValue to null clears it if AllowNullInput is true.
-            cmbStore.Properties.AllowNullInput = DevExpress.Utils.DefaultBoolean.True;
+            TimeSpan time;
+            return TimeSpan.TryParse(value, out time) ? time : TimeSpan.FromHours(defaultHour);
         }
 
-        private void LoadData()
+        protected override void Save()
         {
-            var emp = _manager.GetEmployeeById(_employeeId.Value);
-            if (emp != null)
-            {
-                txtFullName.Text = emp.FullName;
-                txtPosition.Text = emp.Position;
-                txtSalary.Text = emp.Salary.ToString();
-                txtPhone.Text = emp.Phone;
-                cmbStore.EditValue = emp.StoreId;
-                
-                try 
-                {
-                   if(!string.IsNullOrEmpty(emp.ShiftStart)) txtShiftStart.Time = DateTime.Parse(emp.ShiftStart); 
-                   if(!string.IsNullOrEmpty(emp.ShiftEnd)) txtShiftEnd.Time = DateTime.Parse(emp.ShiftEnd); 
-                } catch { }
-            }
-        }
-
-        private void btnSave_Click(object sender, EventArgs e)
-        {
-            if (string.IsNullOrWhiteSpace(txtFullName.Text))
-            {
-                XtraMessageBox.Show("Ad Soyad zorunludur.");
-                return;
-            }
-
-            decimal salary = 0;
-            decimal.TryParse(txtSalary.Text.Replace("₺","").Trim(), out salary);
-
-            int? storeId = cmbStore.EditValue as int?;
-            string shiftStart = txtShiftStart.Time.ToString("HH:mm");
-            string shiftEnd = txtShiftEnd.Time.ToString("HH:mm");
+            var name = txtFullName.Text.Trim();
+            var storeId = cmbStore.EditValue as int?;
+            string start = timeStart.Time.ToString("HH:mm"), end = timeEnd.Time.ToString("HH:mm");
 
             if (_employeeId.HasValue)
-            {
-                _manager.UpdateEmployee(_employeeId.Value, txtFullName.Text, txtPosition.Text, salary, storeId, shiftStart, shiftEnd);
-            }
+                _manager.UpdateEmployee(_employeeId.Value, name, TextOrNull(txtPosition), numSalary.Value, TextOrNull(txtPhone), storeId, start, end);
             else
-            {
-                _manager.AddEmployee(txtFullName.Text, txtPosition.Text, salary, txtPhone.Text, "Active", DateTime.Now);
-                // Note: AddEmployee logic in manager needs update to accept StoreId/Shift if we want to save them on create.
-                // My Manager AddEmployee currently defaults them. I should update Manager or just allow Edit after Add.
-                // Let's rely on Manager default for now, or better: separate Add/Update call logic is confusing if arguments differ.
-                // I will update Manager later if needed. For now Add uses defaults. 
-                // Wait, I should make sure Add supports these.
-                // Quick fix: if Add doesn't support StoreId, I should update the Manager Add method or use Update after Add?
-                // No, I should update Manager method. But file is already written.
-                // Since I cannot rewrite Manager easily without full context (or just partial edit).
-                // I will add a "TODO" comment or simpler: just use Update logic immediately if Manager supports it?
-                // Accessing the last added employee is unsafe.
-                
-                // Let's assume for this turn, I will stick to what Manager provides. 
-                // Ah, I recall Manager AddEmployee signature: (fullName, position, salary, phone, status, startDate)
-                // It sets StoreId=null.
-                // This is fine for MVP. Use Edit to assign Store.
-            }
-
-            this.DialogResult = DialogResult.OK;
-            this.Close();
-        }
-
-        private void btnCancel_Click(object sender, EventArgs e)
-        {
-            this.Close();
+                _manager.AddEmployee(name, TextOrNull(txtPosition), numSalary.Value, TextOrNull(txtPhone), "Active", DateTime.Today, storeId, start, end);
         }
     }
 }

@@ -1,48 +1,45 @@
+﻿using System;
 using AVM.Business;
-using DevExpress.XtraEditors;
-using System;
-using System.Collections.Generic;
-using System.ComponentModel;
-using System.Data;
-using System.Drawing;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Forms;
+using AVM.Core.Entities;
 
 namespace AVM.UI
 {
-    public partial class PersonnelForm : DevExpress.XtraEditors.XtraForm
+    /// <summary>AVM personeli paneli. Vardiya, görev ve izinler kullanıcının bağlı olduğu personel kaydına aittir.</summary>
+    public class PersonnelForm : ShellForm
     {
-        private int _userId;
-        private PersonnelManager _manager;
+        private readonly Employee _employee;
+        private readonly NavButton _tasks;
+        private readonly NavButton _messages;
 
-        public PersonnelForm(int userId)
+        public PersonnelForm(int userId) : base("Personel Paneli", "Personel Paneli")
         {
-            InitializeComponent();
-            _userId = userId;
-            _manager = new PersonnelManager();
+            _employee = new PersonnelManager().GetEmployeeByUserId(userId);
 
-            // Navigation Handlers
-            accDashboard.Click += (s, e) => LoadModule(new UCPersonnelDashboard(_userId));
-            accShifts.Click += (s, e) => LoadModule(new UCShifts(_userId));
-            accTasks.Click += (s, e) => LoadModule(new UCTasks(_userId));
-            accLeave.Click += (s, e) => LoadModule(new UCLeaveRequests(_userId));
-            accMessages.Click += (s, e) => {
-                var inbox = new PersonnelInboxForm(_userId);
-                inbox.ShowDialog();
-            };
-            accLogout.Click += (s, e) => this.Close();
+            AddGroup("GENEL");
+            AddPage("Ana Sayfa", "Bugünkü özetiniz ve duyurular", Icons.Home, () => new UCPersonnelDashboard(_employee));
 
-            // Default
-            LoadModule(new UCPersonnelDashboard(_userId));
+            AddGroup("ÇALIŞMA");
+            AddPage("Vardiya Takvimim", "Yaklaşan vardiyalarınız", Icons.Calendar, () => new UCShifts(RequireEmployee()));
+            _tasks = AddPage("Görevlerim", "Size atanan görevler", Icons.Task, () => new UCTasks(RequireEmployee()));
+            AddPage("İzin İşlemleri", "İzin talepleriniz ve durumları", Icons.Leave, () => new UCLeaveRequests(RequireEmployee()));
+
+            AddGroup("İLETİŞİM");
+            _messages = AddMessagesPage();
         }
 
-        private void LoadModule(UserControl module)
+        private int RequireEmployee()
         {
-            panelMain.Controls.Clear();
-            module.Dock = DockStyle.Fill;
-            panelMain.Controls.Add(module);
+            if (_employee == null) throw new Exception("Hesabınız bir personel kaydına bağlı değil. Lütfen yönetici ile iletişime geçin.");
+            return _employee.EmployeeId;
+        }
+
+        public override void RefreshBadges()
+        {
+            Msg.Try(() =>
+            {
+                if (_employee != null) _tasks.Badge = new DashboardManager().GetEmployeeSummary(_employee.EmployeeId).OpenTasks;
+                _messages.Badge = UnreadCount();
+            });
         }
     }
 }

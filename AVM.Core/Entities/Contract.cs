@@ -15,6 +15,9 @@ namespace AVM.Core.Entities
         public decimal MonthlyRent { get; set; }
         public decimal DepositAmount { get; set; }
         public int PaymentDay { get; set; }
+
+        /// <summary>Ciro payı yüzdesi. 0 ise kira sabittir.</summary>
+        public decimal TurnoverRate { get; set; }
         
         public string FilePath { get; set; }
     }

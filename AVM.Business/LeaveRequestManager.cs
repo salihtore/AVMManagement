@@ -1,4 +1,4 @@
-using AVM.Core.Entities;
+﻿using AVM.Core.Entities;
 using AVM.DataAccess;
 using System.Collections.Generic;
 using System.Data.Entity;
@@ -48,6 +48,12 @@ namespace AVM.Business
             if (request.StartDate > request.EndDate)
                 throw new Exception("Bitiş tarihi başlangıçtan önce olamaz.");
             
+            request.StartDate = request.StartDate.Date;
+            request.EndDate = request.EndDate.Date;
+            if (_uow.LeaveRequests.GetAll().Any(r => r.EmployeeId == request.EmployeeId && r.Status != "Rejected"
+                                                     && r.StartDate <= request.EndDate && r.EndDate >= request.StartDate))
+                throw new Exception("Bu tarihlerle çakışan bir izin talebi zaten var.");
+
             _uow.LeaveRequests.Add(request);
             _uow.Save();
         }
