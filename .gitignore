@@ -361,3 +361,6 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+
+# Kurulum dosyasi (kurulum/AVMKurulum.iss ile uretilir)
+kurulum/cikti/

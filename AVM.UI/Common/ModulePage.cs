@@ -133,17 +133,21 @@ namespace AVM.UI
             return CreateGrid(card, out view);
         }
 
+        /// <summary>Araç çubuğuna listenin Excel ve PDF çıktısı düğmelerini ekler.</summary>
         protected void AddExport(GridView view, string name)
         {
-            AddAction("Excel", Icons.Export, () =>
+            AddAction("Excel", Icons.Export, () => Export(name, "Excel dosyası|*.xlsx", path => view.ExportToXlsx(path)), iconColor: Theme.Success);
+            AddAction("PDF", Icons.Document, () => Export(name, "PDF dosyası|*.pdf", path => PdfReport.Save(view, name, path)), iconColor: Theme.Danger);
+        }
+
+        private void Export(string name, string filter, Action<string> save)
+        {
+            using (var dialog = new SaveFileDialog { Filter = filter, FileName = $"{name} {DateTime.Today:yyyy-MM-dd}" })
             {
-                using (var dialog = new SaveFileDialog { Filter = "Excel dosyası|*.xlsx", FileName = $"{name} {DateTime.Today:yyyy-MM-dd}.xlsx" })
-                {
-                    if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
-                    if (Msg.Try(() => view.ExportToXlsx(dialog.FileName)) && Msg.Confirm(Path.GetFileName(dialog.FileName) + " kaydedildi. Açılsın mı?", "Excel"))
-                        Msg.Try(() => System.Diagnostics.Process.Start(dialog.FileName));
-                }
-            }, iconColor: Theme.Success);
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+                if (Msg.Try(() => save(dialog.FileName)) && Msg.Confirm(Path.GetFileName(dialog.FileName) + " kaydedildi. Açılsın mı?", "Dışa Aktar"))
+                    Msg.Try(() => System.Diagnostics.Process.Start(dialog.FileName));
+            }
         }
 
         /// <summary>Eşit genişlikte gösterge kartları satırı.</summary>

@@ -185,6 +185,7 @@
     <Compile Include="Common\ModulePage.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="Common\PdfReport.cs" />
     <Compile Include="Common\Msg.cs" />
     <Compile Include="Common\ShellForm.cs">
       <SubType>Form</SubType>

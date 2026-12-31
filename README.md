@@ -33,6 +33,8 @@ AVM Yönetim Sistemi, alışveriş merkezlerinin operasyonel süreçlerini merke
 
 **Tüm roller:** uygulama içi mesajlaşma ve şifre değiştirme
 
+Kira, ciro, gider, kiracı, personel ve talep listeleri Excel ve PDF olarak dışa aktarılabilir.
+
 ## Mimari
 
 Proje N-katmanlı mimariyle geliştirilmiştir.
@@ -58,6 +60,10 @@ Gereksinimler: Visual Studio 2022 (.NET masaüstü geliştirme iş yükü), SQL 
 3. SQL Server varsayılan örnek (`localhost`) değilse `AVM.UI/App.config` içindeki `Data Source` değerini değiştirin (örneğin `.\SQLEXPRESS`). Bağlantı Windows kimlik doğrulaması kullanır.
 4. `AVMManagement.sln` dosyasını açın, `AVM.UI` projesini başlangıç projesi yapın ve çalıştırın.
 
+### Kurulum Dosyası (setup.exe)
+
+`AVM.UI` Release olarak derlendikten sonra `kurulum/AVMKurulum.iss` Inno Setup 6 ile derlenir; `kurulum/cikti/AVMYonetimSistemi_Setup.exe` oluşur. Kurulum sihirbazının son adımı istenirse örnek veritabanını da kurar.
+
 ### Örnek Hesaplar
 
 Örnek hesapların tamamında şifre `123456`'dır.
@@ -78,6 +84,11 @@ Gereksinimler: Visual Studio 2022 (.NET masaüstü geliştirme iş yükü), SQL 
 - Aktif kiracısı olan mağaza silinemez. Geçmiş kaydı olan mağaza, kiracı ve personel silinmez, pasife alınır.
 - Bir personele çakışan vardiya, bir mağazaya aynı gün için ikinci ciro girilemez. Onaylı izindeki personele vardiya yazılamaz.
 - Sistemde en az bir aktif yönetici hesabı kalmak zorundadır.
+
+## Belgeler
+
+- [Proje raporu (PDF)](NTP-Rapor-AVM-Yonetim-Sistemi.pdf)
+- [Veritabanı ilişki şeması](database/AVMDB_Iliski_Semasi.png)
 
 ## Testler
 
